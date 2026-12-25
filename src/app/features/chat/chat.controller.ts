@@ -1,9 +1,10 @@
 import { Elysia } from "elysia";
-import type { DuckModel } from "../../core";
-import { resolveModel } from "../models";
+import type { DuckModel } from "#app/core";
+import { resolveModel } from "#app/features/models";
 import { completionBody } from "./chat.model";
 import { type ChatFn, complete, completeStream } from "./completion.service";
 import { toDuckMessages } from "./messages.mapper";
+import { setupTools } from "./tools.mapper";
 
 export interface ChatControllerOptions {
 	chat: ChatFn;
@@ -15,7 +16,8 @@ const sameVendor = (a: DuckModel, b: DuckModel) => !!a.provider && a.provider ==
 
 export const chatController = ({ chat, models, defaultModel }: ChatControllerOptions) =>
 	new Elysia().post("/v1/chat/completions", { body: completionBody }, async ({ body, request }) => {
-		const messages = toDuckMessages(body.messages);
+		const tools = setupTools(body.tools, body.tool_choice);
+		const messages = toDuckMessages(body.messages, tools?.prompt);
 		const available = await models();
 		const model = resolveModel(body.model || defaultModel, available);
 		const siblings = available.filter((item) => item !== model && sameVendor(item, model));
@@ -23,7 +25,14 @@ export const chatController = ({ chat, models, defaultModel }: ChatControllerOpt
 			chat,
 			candidates: [model, ...siblings],
 			effort: body.reasoning_effort,
-			params: { messages, webSearch: body.web_search, signal: request.signal },
+			toolNames: tools?.names,
+			params: {
+				messages,
+				webSearch: body.web_search,
+				signal: request.signal,
+				// Dropping history would lose the tool instructions and results.
+				keepHistory: !!tools,
+			},
 		};
 
 		return body.stream

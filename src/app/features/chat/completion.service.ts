@@ -1,11 +1,6 @@
-import {
-	ApiError,
-	type ChatParams,
-	type DuckModel,
-	errorResponse,
-	upstreamError,
-} from "../../core";
-import { resolveEffort } from "../models";
+import { ApiError, type ChatParams, type DuckModel, errorResponse, upstreamError } from "#app/core";
+import { resolveEffort } from "#app/features/models";
+import { parseToolCalls, safeLength } from "./tools.mapper";
 
 export type ChatFn = (params: ChatParams) => Promise<string>;
 
@@ -15,6 +10,8 @@ export interface CompletionRequest {
 	candidates: DuckModel[];
 	effort: string | null | undefined;
 	params: Omit<ChatParams, "model" | "effort" | "onDelta">;
+	/** Functions the answer may call; unset when the request has no tools. */
+	toolNames?: Set<string>;
 }
 
 const RESTRICTED = /ERR_MODEL_(RESTRICTED|UNAVAILABLE)/;
@@ -59,13 +56,18 @@ export async function complete(request: CompletionRequest) {
 	const id = `chatcmpl-${crypto.randomUUID()}`;
 	try {
 		const { model, text } = await run(request);
+		const { toolNames } = request;
+		const { content, calls } = toolNames
+			? parseToolCalls(text, toolNames)
+			: { content: text, calls: [] };
+		const message = calls.length
+			? { role: "assistant", content: content || null, tool_calls: calls }
+			: { role: "assistant", content: text };
 		return Response.json(
 			{
 				...header(id, "chat.completion"),
 				model,
-				choices: [
-					{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" },
-				],
+				choices: [{ index: 0, message, finish_reason: calls.length ? "tool_calls" : "stop" }],
 				usage: usage(request.params.messages, text),
 			},
 			{ headers: { "access-control-allow-origin": "*" } },
@@ -130,16 +132,33 @@ export function completeStream(
 		if (!upstream.signal.aborted) controller.close();
 	};
 
+	// With tools, text is held back from the point where a call block may begin.
+	const { toolNames } = request;
+	let received = "";
+	let sent = 0;
+	const stream = (end: number) => {
+		if (end <= sent) return;
+		start();
+		choice({ content: received.slice(sent, end) });
+		sent = end;
+	};
+
 	const params = { ...request.params, signal: upstream.signal };
 	run({ ...request, params }, (delta, used) => {
 		model = used;
-		start();
-		choice({ content: delta });
+		received += delta;
+		stream(toolNames ? safeLength(received) : received.length);
 	})
 		.then((result) => {
 			model = result.model;
+			const calls = toolNames ? parseToolCalls(result.text, toolNames).calls : [];
+			received = result.text;
+			if (calls.length === 0) stream(received.length);
 			start();
-			choice({}, "stop");
+			if (calls.length > 0) {
+				choice({ tool_calls: calls.map((call, index) => ({ index, ...call })) });
+			}
+			choice({}, calls.length > 0 ? "tool_calls" : "stop");
 			if (includeUsage) send({ choices: [], usage: usage(params.messages, result.text) });
 			finish();
 		})

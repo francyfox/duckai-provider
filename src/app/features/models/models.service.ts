@@ -1,4 +1,4 @@
-import { ApiError, type DuckModel } from "../../core";
+import { ApiError, type DuckModel } from "#app/core";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 

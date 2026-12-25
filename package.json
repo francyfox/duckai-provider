@@ -5,6 +5,10 @@
 	"type": "module",
 	"description": "Serverless OpenAI-compatible provider over duck.ai (Elysia 2, Vercel)",
 	"license": "Unlicense",
+	"imports": {
+		"#app": "./src/app/index.js",
+		"#app/*": "./src/app/*/index.js"
+	},
 	"scripts": {
 		"dev": "bun --watch src/dev.ts",
 		"test": "bun test",
@@ -13,7 +17,9 @@
 		"verify": "biome check && bun check && bun test"
 	},
 	"dependencies": {
+		"@vercel/functions": "^4.0.8",
 		"elysia": "2.0.0-rc.13",
+		"gramio": "^0.15.3",
 		"jpeg-js": "^0.4.4"
 	},
 	"devDependencies": {

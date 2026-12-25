@@ -9,13 +9,29 @@ import {
 	parseTokens,
 	upstreamError,
 } from "./core";
-import { type ChatFn, chatController, createModelCache, modelsController } from "./features";
+import {
+	type ChatFn,
+	chatController,
+	createModelCache,
+	createTelegramBot,
+	modelsController,
+	telegramController,
+} from "./features";
 
 export interface AppOptions {
 	tokens?: string[];
 	defaultModel?: string;
 	chat?: ChatFn;
 	listModels?: () => Promise<DuckModel[]>;
+	/** Without a token the Telegram webhook is not served. */
+	telegram?: { token: string; allowedIds: number[] };
+}
+
+function telegramFromEnv() {
+	const token = process.env.TG_TOKEN?.trim();
+	if (!token) return undefined;
+	const allowedIds = (process.env.TG_ALLOWED_IDS ?? "").split(",").map(Number).filter(Boolean);
+	return { token, allowedIds };
 }
 
 const CORS = {
@@ -40,6 +56,7 @@ export function createApp({
 	defaultModel = process.env.DEFAULT_MODEL || "gpt-5.4-mini",
 	chat = duckChat,
 	listModels = getModels,
+	telegram = telegramFromEnv(),
 }: AppOptions = {}) {
 	const loadModels = createModelCache(listModels);
 	const models = () =>
@@ -47,18 +64,22 @@ export function createApp({
 			throw upstreamError(error);
 		});
 
-	return (
-		new Elysia()
-			// Runs before parsing, so anonymous request bodies are never read.
-			.onRequest(({ request }) => {
-				if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-				if (!new URL(request.url).pathname.startsWith("/v1/")) return;
-				const denied = checkToken(request, tokens);
-				if (denied) return errorResponse(denied);
-			})
-			.onError(({ error }) => toErrorResponse(error))
-			.get("/", () => ({ ok: true, service: "duckai-provider" }))
-			.use(modelsController(models))
-			.use(chatController({ chat, models, defaultModel }))
-	);
+	const app = new Elysia()
+		// Runs before parsing, so anonymous request bodies are never read.
+		.onRequest(({ request }) => {
+			if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+			if (!new URL(request.url).pathname.startsWith("/v1/")) return;
+			const denied = checkToken(request, tokens);
+			if (denied) return errorResponse(denied);
+		})
+		.onError(({ error }) => toErrorResponse(error))
+		.get("/", () => ({ ok: true, service: "duckai-provider" }))
+		.use(modelsController(models))
+		.use(chatController({ chat, models, defaultModel }));
+
+	if (telegram) {
+		const bot = createTelegramBot({ ...telegram, chat, models, defaultModel });
+		app.use(telegramController(bot, telegram.token));
+	}
+	return app;
 }

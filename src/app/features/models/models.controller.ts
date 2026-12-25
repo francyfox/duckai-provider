@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { ApiError, type DuckModel } from "../../core";
+import { ApiError, type DuckModel } from "#app/core";
 
 const toResponse = (model: DuckModel) => ({
 	id: model.id,

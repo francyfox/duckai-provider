@@ -20,6 +20,8 @@ export interface ChatParams {
 	messages: DuckMessage[];
 	effort?: string;
 	webSearch?: boolean;
+	/** Fail on a 400 instead of retrying with only the last user message. */
+	keepHistory?: boolean;
 	signal?: AbortSignal;
 	onDelta?: (delta: string) => void;
 }

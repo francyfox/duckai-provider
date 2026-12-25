@@ -261,7 +261,7 @@ export function createDuckClient({
 			// A 400 is often an unsupported effort or a history duck.ai dislikes.
 			if (body.reasoningEffort === "medium") body.reasoningEffort = "low";
 			else if (body.reasoningEffort === "low") body.reasoningEffort = "none";
-			else if (!historyDropped && body.messages.length > 1) {
+			else if (!historyDropped && !params.keepHistory && body.messages.length > 1) {
 				historyDropped = true;
 				body.messages = body.messages.filter(({ role }) => role === "user").slice(-1);
 			} else throw failure;

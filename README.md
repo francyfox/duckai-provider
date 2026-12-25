@@ -41,9 +41,26 @@ resolves to a current GPT). Without `model`, `DEFAULT_MODEL` is used.
 Extra fields: `reasoning_effort`, `web_search: true`. Images are accepted as
 base64 `data:` URLs only.
 
+## Telegram bot
+
+Set `TG_TOKEN` and `TG_ALLOWED_IDS` (comma-separated user ids) on the server,
+deploy, then point the bot at it:
+
+```bash
+bun --env-file=.env.production.local src/webhook.ts https://<project>.vercel.app
+```
+
+A user who is not listed gets their id in reply. Commands: `/model`, `/web`,
+`/reset`. History and the chosen model live in memory and are lost when the
+function instance restarts.
+
 ## Limits
 
-- `temperature`, `max_tokens`, `tools` and other unlisted fields are ignored.
+- `temperature`, `max_tokens` and other unlisted fields are ignored.
+- About 16,000 characters of conversation fit; more is refused with
+  `context_length_exceeded`. Coding agents usually send more than that.
+- `tools` are emulated through the prompt: duck.ai has no function calling, and
+  a model may answer in text instead of calling.
 - `usage` is an estimate.
 - No rate limiting: caches and counters would be per instance.
 - Vercel caps a request body at 4.5 MB and a response at 300 s by default.
@@ -77,6 +94,10 @@ The client is a TypeScript rewrite of the one in headless-duckapi (commit
 `7c06fc3`). The browser mock in `core/duckai/challenge` is fingerprinted by
 duck.ai: after changing it, run the tests and then a real request. How the
 protocol works and what usually breaks: [docs/duckapi.md](docs/duckapi.md).
+
+`#app` and `#app/*` (the `imports` field of `package.json`) point at the
+`index.ts` files under `src/app`. Vercel does not follow them while packing the
+function, so every module must also be reachable by a relative import.
 
 ## License
 

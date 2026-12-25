@@ -29,6 +29,15 @@ export function upstreamError(cause: unknown): ApiError {
 	};
 	const text = message ?? String(cause);
 
+	// duck.ai reports an oversized conversation as a 429.
+	if (text.includes("ERR_INPUT_LIMIT")) {
+		return new ApiError(
+			400,
+			"the conversation is too long for duck.ai (roughly 16,000 characters fit)",
+			"invalid_request_error",
+			"context_length_exceeded",
+		);
+	}
 	if (status === 418 || status === 429 || /HTTP (418|429)/.test(text)) {
 		return new ApiError(
 			429,

@@ -139,6 +139,17 @@ describe("chat", () => {
 		expect(chunks.at(-1).choices[0].finish_reason).toBe("stop");
 	});
 
+	test("reports an oversized input as such, not as a rate limit", async () => {
+		const { ask } = setup({
+			chat: async () => {
+				throw Object.assign(new Error("HTTP 429 ERR_INPUT_LIMIT"), { status: 429 });
+			},
+		});
+		const response = await ask();
+		expect(response.status).toBe(400);
+		expect((await response.json()).error.code).toBe("context_length_exceeded");
+	});
+
 	test.each([false, true])("keeps the 429 status (stream: %p)", async (stream) => {
 		const { ask } = setup({
 			chat: async () => {
@@ -153,7 +164,7 @@ describe("chat", () => {
 	test.each([
 		["{broken"],
 		[{ messages: [] }],
-		[{ messages: [{ role: "tool", content: "x" }] }],
+		[{ messages: [{ role: "function", content: "x" }] }],
 		[
 			{
 				messages: [

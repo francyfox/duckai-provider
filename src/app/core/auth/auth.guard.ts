@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { ApiError } from "../errors";
+import { ApiError } from "#app/core/errors";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
