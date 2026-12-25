@@ -77,3 +77,8 @@ The client is a TypeScript rewrite of the one in headless-duckapi (commit
 `7c06fc3`). The browser mock in `core/duckai/challenge` is fingerprinted by
 duck.ai: after changing it, run the tests and then a real request. How the
 protocol works and what usually breaks: [docs/duckapi.md](docs/duckapi.md).
+
+## License
+
+[Unlicense](LICENSE). Code ported from headless-duckapi keeps its MIT notice, see
+[NOTICE](NOTICE).

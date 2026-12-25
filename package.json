@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"description": "Serverless OpenAI-compatible provider over duck.ai (Elysia 2, Vercel)",
-	"license": "MIT",
+	"license": "Unlicense",
 	"scripts": {
 		"dev": "bun --watch src/dev.ts",
 		"test": "bun test",
