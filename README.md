@@ -56,7 +56,7 @@ base64 `data:` URLs only.
 ```bash
 cp .env.example .env    # set API_TOKEN
 bun run dev             # http://localhost:3000
-bun run check           # lint, types, tests
+bun run verify          # lint, types (bun check), tests
 ```
 
 ## Layout
