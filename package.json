@@ -1,23 +1,25 @@
 {
-  "name": "headless-duckapi",
-  "version": "1.4.3",
-  "private": true,
-  "type": "module",
-  "description": "Self-hosted Telegram AI bot on the duck.ai protocol — GPT/Claude/Mistral, streaming answers, /img, photo vision, Mini App. Also ships an OpenAI-compatible HTTP API (api.js) that needs no Telegram token. VPS port of a Telegram Serverless bot.",
-  "engines": {
-    "node": ">=22.5.0"
-  },
-  "scripts": {
-    "start": "node app.js",
-    "api": "node api.js",
-    "setup": "node app.js setup",
-    "test": "node test/orm.test.mjs && node test/http.test.mjs && node test/api.test.mjs && node test/image.test.mjs && node test/duckai.test.mjs && node test/store.test.mjs"
-  },
-  "dependencies": {
-    "sdk": "file:platform/sdk"
-  },
-  "optionalDependencies": {
-    "better-sqlite3": "^12.2.0"
-  },
-  "license": "MIT"
+	"name": "duckai-provider",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Serverless OpenAI-compatible provider over duck.ai (Elysia 2, Vercel)",
+	"license": "MIT",
+	"scripts": {
+		"dev": "bun --watch src/dev.ts",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check",
+		"format": "biome check --write",
+		"check": "biome check && tsc --noEmit && bun test"
+	},
+	"dependencies": {
+		"elysia": "2.0.0-rc.13",
+		"jpeg-js": "^0.4.4"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.12",
+		"@types/bun": "^1.5.0",
+		"typescript": "^7.1.2"
+	}
 }
