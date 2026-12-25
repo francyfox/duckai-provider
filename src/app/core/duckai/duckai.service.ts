@@ -4,7 +4,7 @@ import { createCache } from "./cache";
 import { solveChallenge } from "./challenge";
 import { BASE_HEADERS, FALLBACK_STACK, ORIGIN } from "./duckai.constants";
 import { DuckError, parseRetryAfter } from "./duckai.error";
-import type { ChatParams, DuckModel } from "./duckai.model";
+import type { ChatParams, DuckImage, DuckModel } from "./duckai.model";
 import { type FrontendMeta, loadFrontendMeta } from "./frontend-meta.service";
 import { http2Transport, type Transport, type TransportResponse } from "./transport.service";
 
@@ -51,8 +51,12 @@ const publicKey = createCache(KEY_TTL_MS, async () => {
 	return { kty, alg: "RSA-OAEP-256", e, n, use: "enc", ext: true, key_ops: ["encrypt"] };
 });
 
-async function readAnswer(body: AsyncIterable<string>, onDelta?: (delta: string) => void) {
+async function readAnswer(
+	body: AsyncIterable<string>,
+	{ onDelta, onImage }: Pick<ChatParams, "onDelta" | "onImage">,
+) {
 	let answer = "";
+	let image: (DuckImage & { final: boolean }) | undefined;
 	let buffer = "";
 
 	const consume = (line: string) => {
@@ -66,6 +70,8 @@ async function readAnswer(body: AsyncIterable<string>, onDelta?: (delta: string)
 			type?: string;
 			status?: number;
 			message?: unknown;
+			name?: string;
+			data?: { type?: string; status?: string; b64Image?: string; format?: string };
 		};
 		try {
 			event = JSON.parse(data);
@@ -76,6 +82,14 @@ async function readAnswer(body: AsyncIterable<string>, onDelta?: (delta: string)
 		if (event.action === "error" || event.error) {
 			const detail = typeof event.error === "string" ? event.error : event.error?.message;
 			throw new DuckError(`duck.ai stream error: ${detail ?? event.type ?? data}`, event.status);
+		}
+		// A draft may precede the picture; keep it in case no final one arrives.
+		if (event.name === "generate-image" && event.data?.b64Image) {
+			const { b64Image, format = "jpeg", status, type } = event.data;
+			const final = status === "success";
+			if (final || (type === "image-partial" && !image?.final)) {
+				image = { data: b64Image, format, final };
+			}
 		}
 		if (typeof event.message === "string" && event.message) {
 			answer += event.message;
@@ -89,6 +103,7 @@ async function readAnswer(body: AsyncIterable<string>, onDelta?: (delta: string)
 		lines.forEach(consume);
 	}
 	consume(buffer);
+	if (image) onImage?.({ data: image.data, format: image.format });
 	return answer;
 }
 
@@ -158,12 +173,12 @@ export function createDuckClient({
 	}
 
 	async function chat(params: ChatParams): Promise<string> {
-		const { model, signal, onDelta, effort = "none", webSearch = false } = params;
+		const { model, signal, onDelta, onImage, effort = "none", webSearch = false } = params;
 		const body = {
 			model,
 			metadata: {
 				toolChoice: {
-					GenerateImage: false,
+					GenerateImage: !!onImage,
 					WebSearch: webSearch,
 					NewsSearch: false,
 					VideosSearch: false,
@@ -181,7 +196,7 @@ export function createDuckClient({
 			canUseTools: true,
 			reasoningEffort: effort,
 			canUseApproxLocation: null,
-			canDelegateImageGeneration: null,
+			canDelegateImageGeneration: onImage ? true : null,
 			replySuggestionsVersion: 1,
 			canShowGreeting: false,
 			durableStream: {
@@ -241,7 +256,7 @@ export function createDuckClient({
 
 			const { status } = response;
 			if (status === 200) {
-				const answer = await readAnswer(response.body, onDelta);
+				const answer = await readAnswer(response.body, { onDelta, onImage });
 				signal?.throwIfAborted();
 				return answer;
 			}

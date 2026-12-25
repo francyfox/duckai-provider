@@ -24,14 +24,14 @@ export interface AppOptions {
 	chat?: ChatFn;
 	listModels?: () => Promise<DuckModel[]>;
 	/** Without a token the Telegram webhook is not served. */
-	telegram?: { token: string; allowedIds: number[] };
+	telegram?: { token: string; allowedIds: number[]; redisUrl?: string };
 }
 
 function telegramFromEnv() {
 	const token = process.env.TG_TOKEN?.trim();
 	if (!token) return undefined;
 	const allowedIds = (process.env.TG_ALLOWED_IDS ?? "").split(",").map(Number).filter(Boolean);
-	return { token, allowedIds };
+	return { token, allowedIds, redisUrl: process.env.REDIS_URL ?? process.env.KV_URL };
 }
 
 const CORS = {

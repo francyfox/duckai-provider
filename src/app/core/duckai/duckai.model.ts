@@ -15,6 +15,12 @@ export interface DuckMessage {
 	content: string | DuckContentPart[];
 }
 
+export interface DuckImage {
+	/** Base64 file contents. */
+	data: string;
+	format: string;
+}
+
 export interface ChatParams {
 	model: string;
 	messages: DuckMessage[];
@@ -24,4 +30,6 @@ export interface ChatParams {
 	keepHistory?: boolean;
 	signal?: AbortSignal;
 	onDelta?: (delta: string) => void;
+	/** Setting it lets the model draw; called once with the picture, if any. */
+	onImage?: (image: DuckImage) => void;
 }

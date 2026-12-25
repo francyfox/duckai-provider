@@ -17,9 +17,13 @@
 		"verify": "biome check && bun check && bun test"
 	},
 	"dependencies": {
+		"@gramio/session": "^0.2.0",
+		"@gramio/storage": "^2.0.1",
+		"@gramio/storage-redis": "^1.0.5",
 		"@vercel/functions": "^4.0.8",
 		"elysia": "2.0.0-rc.13",
 		"gramio": "^0.15.3",
+		"ioredis": "^5",
 		"jpeg-js": "^0.4.4"
 	},
 	"devDependencies": {

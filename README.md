@@ -50,9 +50,13 @@ deploy, then point the bot at it:
 bun --env-file=.env.production.local src/webhook.ts https://<project>.vercel.app
 ```
 
-A user who is not listed gets their id in reply. Commands: `/model`, `/web`,
-`/reset`. History and the chosen model live in memory and are lost when the
-function instance restarts.
+A user who is not listed gets their id in reply. Text and photos are answered,
+with the markdown rendered and the answer streamed. `/img` (or "нарисуй …")
+draws. `/model`, `/web` and `/reset` are also buttons under the input field.
+
+Set `REDIS_URL` (or `KV_URL`) to keep the history and the chosen model. Without
+it they live in the memory of the function instance and are lost when it
+restarts.
 
 ## Limits
 

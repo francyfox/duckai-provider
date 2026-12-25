@@ -1,7 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { waitUntil } from "@vercel/functions";
 import { Elysia, t } from "elysia";
-import type { Bot } from "gramio";
 
 export const WEBHOOK_PATH = "/telegram";
 
@@ -9,7 +8,13 @@ export const WEBHOOK_PATH = "/telegram";
 export const webhookSecret = (token: string) =>
 	createHash("sha256").update(`webhook:${token}`).digest("hex");
 
-export function telegramController(bot: Bot, token: string) {
+/** The part of a bot the webhook needs, whatever plugins it was built with. */
+interface WebhookBot {
+	init: () => Promise<unknown>;
+	updates: { handleUpdate: (update: never) => Promise<unknown> };
+}
+
+export function telegramController(bot: WebhookBot, token: string) {
 	const expected = Buffer.from(webhookSecret(token));
 	let ready: Promise<unknown> | undefined;
 
